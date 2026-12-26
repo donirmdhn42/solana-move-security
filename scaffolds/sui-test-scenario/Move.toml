@@ -1,0 +1,11 @@
+[package]
+name = "harborlight"
+edition = "2024.beta"
+# Fictional Harborlight package. Pin the framework rev to whatever the
+# audited package uses; do not float to latest mid-audit.
+
+[dependencies]
+Sui = { git = "https://github.com/MystenLabs/sui.git", subdir = "crates/sui-framework/packages/sui-framework", rev = "framework/testnet" }
+
+[addresses]
+harborlight = "0x0"
