@@ -7,8 +7,8 @@ Checks, based on the Agent Skills specification (https://agentskills.io/):
 - Frontmatter `name` is 1-64 chars of lowercase letters, numbers, and
   hyphens, and matches the repository directory name.
 - Frontmatter `description` is non-empty and at most 1024 characters.
-- Relative Markdown links in SKILL.md, README.md, and references/*.md
-  resolve to files that exist.
+- Relative Markdown links in SKILL.md, README.md, references/,
+  templates/, examples/, and scaffolds/ resolve to files that exist.
 - No file in the repository is empty (excluding .git).
 
 Usage:
@@ -86,9 +86,10 @@ def check_skill_md(root, results):
 
 def check_links(root, results):
     sources = [root / "SKILL.md", root / "README.md"]
-    references = root / "references"
-    if references.is_dir():
-        sources.extend(sorted(references.glob("*.md")))
+    for sub in ("references", "templates", "examples", "scaffolds"):
+        directory = root / sub
+        if directory.is_dir():
+            sources.extend(sorted(directory.rglob("*.md")))
 
     for source in sources:
         label = f"links in {source.relative_to(root)}"

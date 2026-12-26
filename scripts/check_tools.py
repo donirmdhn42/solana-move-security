@@ -8,14 +8,20 @@ the references can actually be run, and the audit notes should say
 so instead of claiming a test that never happened.
 
 Usage:
-    python3 check_tools.py
+    python3 check_tools.py [project-dir]
+
+With a project directory, also scans Cargo.toml and Move.toml
+for test dev-dependencies. Install guidance:
+references/toolchain-setup.md
 
 Exit code is always 0 unless the script itself fails.
 """
 
+import re
 import shutil
 import subprocess
 import sys
+from pathlib import Path
 
 # (group, [(display name, executable, version arguments), ...])
 # Version flags differ per tool; each entry uses the flag that tool
@@ -74,7 +80,33 @@ def probe(executable, version_args):
     return path, output[0].strip() if output else None
 
 
-def main():
+DEV_DEP_HINTS = [
+    "litesvm", "mollusk", "anchor-litesvm", "solana-program-test",
+    "sui-framework", "aptos-framework", "move-stdlib",
+]
+
+
+def scan_project(project):
+    """Report test dev-dependencies mentioned in Cargo/Move manifests."""
+    root = Path(project)
+    found_any = False
+    for name in ("Cargo.toml", "Move.toml"):
+        for manifest in sorted(root.rglob(name)):
+            if "target" in manifest.parts:
+                continue
+            text = manifest.read_text(encoding="utf-8", errors="replace")
+            hits = [h for h in DEV_DEP_HINTS
+                    if re.search(rf"(?m)^\s*{re.escape(h)}\b", text)
+                    or f'"{h}"' in text]
+            if hits:
+                found_any = True
+                print(f"  {manifest}: {', '.join(sorted(set(hits)))}")
+    if not found_any:
+        print("  no known test dev-dependencies found in manifests")
+
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
     missing = []
     for group, tools in GROUPS:
         print(f"{group}:")
@@ -90,10 +122,14 @@ def main():
     print("\nNotes:")
     for note in NOTES:
         print(f"  - {note}")
+    if argv:
+        print("\nProject dev-dependencies:")
+        scan_project(argv[0])
     if missing:
         print(
             "\nMissing tools limit which test levels can run. Record "
-            "the gap in the audit notes; do not claim the level."
+            "the gap in the audit notes; do not claim the level. "
+            "Install guidance: references/toolchain-setup.md"
         )
     return 0
 
