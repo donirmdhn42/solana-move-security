@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1 — 2026-12-27
+
+- Lane architecture: invariant-flow lanes over one shared
+  account/object context map, blind lane, refute-before-PoC.
+
 ## 0.2.0 — 2026-12-26
 
 - PoC scaffolds: LiteSVM, Anchor test, Sui test scenario, Aptos Move
