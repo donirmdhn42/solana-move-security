@@ -1,0 +1,16 @@
+[package]
+name = "harborlight-litesvm-scaffold"
+version = "0.1.0"
+edition = "2021"
+description = "Fictional Harborlight LiteSVM PoC scaffold (not a real program)"
+license = "MIT"
+
+# This is a test-only scaffold. Pin versions to whatever the audited
+# workspace already uses; do not upgrade blindly mid-audit.
+[dependencies]
+
+[dev-dependencies]
+litesvm = "0.6"
+solana-sdk = "2.1"
+# Uncomment / adjust if the target program is Anchor-based:
+# anchor-lang = "0.30"
