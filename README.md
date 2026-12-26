@@ -1,4 +1,4 @@
-# account-and-object
+# solana-move-security
 
 Platform-specific auditing depth for Solana/Anchor programs and Move
 packages on Sui and Aptos: account-model and object-model bug
