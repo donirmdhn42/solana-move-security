@@ -106,3 +106,116 @@ Program ID and upgrade authority, repo commit versus deployed state,
 per-instruction account constraint table, audit coverage per
 component, toolchain levels actually run, and every coverage gap.
 Template: [../templates/audit-notes.md](../templates/audit-notes.md).
+
+## Version currency
+
+As of 2026-12-26 this checklist targets Anchor 0.30 and later,
+Token-2022 with extensions, and current Agave runtime behavior.
+Verify the target's pinned Anchor and Solana versions and the
+runtime feature set before applying any item: discriminator, close,
+realloc, and rent behavior have all changed across releases, and a
+checklist written against one version can misjudge another. Record
+the versions reviewed in the notes.
+
+## Native programs and other frameworks
+
+Anchor is not the only shape. Native `solana-program` code does its
+own account parsing: check instruction discriminator dispatch,
+account count and order assumptions, manual owner/signer/writable
+checks, and deserialization that trusts length fields. Pinocchio and
+Steel programs trade Anchor's generated checks for smaller binaries;
+the audit question is the same — which checks exist, in code, for
+every account — but there is no constraint attribute to grep, so
+read the entrypoint and each instruction handler directly. Zero-copy
+layouts (`AccountLoader`, bytemuck-style casts) add alignment,
+padding, and versioning risk: a struct change that reinterprets old
+bytes, or a cast that skips the discriminator, is a candidate.
+
+## Arbitrary CPI and privilege escalation
+
+`invoke_signed` lends the program's PDA authority to whatever
+program is invoked. If the callee program ID comes from an account
+the caller supplies, the caller chooses who receives that authority:
+that is arbitrary CPI, and with signer seeds it is privilege
+escalation. Check that every CPI target is a fixed, expected program
+ID, that signer seeds authorize the narrowest PDA possible, and that
+accounts forwarded as signers are only the ones the callee needs.
+Signer status propagates through CPI, so a user who signed the outer
+transaction can be made to sign inner instructions they never saw;
+forwarding the user's signer into an untrusted or upgradeable callee
+is a confused-deputy candidate. After a CPI, Anchor does not reload
+deserialized accounts automatically; balances or supply read after a
+CPI without `reload()` are stale-state candidates.
+
+## Oracles: Pyth and Switchboard
+
+Price accounts are accounts: check owner, feed identity, and that
+the feed is the one the market intends, not a caller-chosen
+substitute. Then check the numbers: publish time against a staleness
+bound the protocol states, confidence interval against the price
+(a wide confidence band is not a price), exponent scaling, and
+whether the code uses the spot price where an EMA or TWAP is
+assumed. Switchboard aggregator results carry their own round and
+timestamp fields; the same staleness and identity checks apply.
+A lending or AMM path that accepts a stale or wide-confidence price
+without bound is where oracle bugs become fund loss.
+
+## DeFi patterns worth the time
+
+- **AMM invariant.** Does every swap, join, and exit preserve or
+  grow the invariant after fees, including empty-pool and
+  single-sided cases? Rounding must favor the pool. Concentrated
+  liquidity adds tick-crossing and fee-growth accounting; check
+  position ranges at boundaries.
+- **Lending health and liquidation.** Health factor math, oracle
+  inputs, interest accrual order, and whether liquidation can be
+  triggered or blocked by dust positions, stale prices, or
+  permissionless refresh paths that reset a victim's state.
+- **Staking and reward accounting.** Reward-per-share accumulators,
+  who can update them and when, and whether depositing just before a
+  distribution (or withdrawing just after) captures rewards the
+  design assigns elsewhere. Permissionless harvest or stage paths
+  that force another user's conversion timing belong here too.
+- **Vault share pricing.** First-depositor inflation and donation
+  attacks are covered generically in exploit-researcher; the Solana
+  delta is that vault balance lives in a token account anyone can
+  transfer into, so balance-priced shares must be checked against
+  direct transfers, not only deposits.
+
+## Severity and demonstrated impact
+
+Program tables decide, but the usual shape: unauthorized mint,
+fund drain, or permanent freeze is Critical territory; temporary
+freeze, griefing with bounded loss, or oracle misuse needing
+favorable conditions is High or Medium; rounding without loss and
+minor griefing is Low or informational. Demonstrated impact on
+Solana means lamport or token movement in the local proof: balances
+before and after, for attacker, victim, and program accounts, with
+the control case showing no movement when the precondition is
+removed. A claim without balance deltas is a mechanism, not impact.
+
+## Scaffolds
+
+Runnable starting points, each with a control case and a stated
+fidelity level: [LiteSVM](../scaffolds/solana-litesvm/README.md),
+[Anchor test](../scaffolds/solana-anchor/README.md),
+[cloned state](../scaffolds/clone-state/README.md). Toolchain
+installation and version pinning:
+[toolchain-setup.md](toolchain-setup.md).
+
+## Further reading
+
+Checked live 2026-12-26.
+
+- [Sealevel Attacks](https://github.com/coral-xyz/sealevel-attacks) —
+  minimal Anchor programs for the classic account-model bug classes.
+- [Anchor documentation](https://www.anchor-lang.com/docs) and the
+  [Solana developer docs on Anchor](https://solana.com/developers/docs/programs/anchor) —
+  what constraints check and what they leave to you.
+- [Neodyme Solana Security Workshop](https://workshop.neodyme.io) —
+  attacker-perspective exercises.
+- [OtterSec blog](https://osec.io/blog) — Solana research and
+  incident analysis.
+- [Zellic, The Vulnerabilities You'll Write With Anchor](https://www.zellic.io/blog/the-vulnerabilities-youll-write-with-anchor/) —
+  seed collisions, remaining accounts, CPI confused deputy, account
+  reloading.

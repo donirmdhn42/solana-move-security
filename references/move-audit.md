@@ -146,3 +146,95 @@ authority table (who can call, with what cap or signer, touching
 which shared objects), audit coverage per module, test levels
 actually run, and every coverage gap. Template:
 [../templates/audit-notes.md](../templates/audit-notes.md).
+
+## Version currency
+
+As of 2026-12-26 this checklist targets current Sui framework
+packages and Aptos Move 2 era code. Verify the target's framework
+version, Move edition, and compiler version before applying items:
+abilities, coin standards, and framework modules change, and a
+checklist written against one version can misjudge another. Record
+the versions reviewed in the notes.
+
+## Shared logic classes: use exploit-researcher
+
+First-depositor inflation, share math, access-control state
+transitions, permissionless helpers, and wrapper functions are
+covered generically in exploit-researcher
+(`references/blockchain-security.md` and
+`references/smart-contract-security.md`). This module keeps only the
+Move delta: how those classes manifest through capabilities, shared
+objects, resources, and `Coin`/`Balance` handling, as checked above.
+
+## DeFi patterns worth the time
+
+- **AMM and order book.** Invariant preservation after fees,
+  empty-pool and first-liquidity edges, and rounding direction.
+  DeepBook-style central limit order books add order matching,
+  maker/taker fee accounting, and balance-manager custody: check
+  who can withdraw from a balance manager and whether order
+  placement can spend another user's deposited balance.
+- **Lending.** Health and liquidation math against oracle inputs,
+  interest accrual order, and dust positions that block or trigger
+  liquidation. Shared-object contention means a liquidator and a
+  borrower race in transaction ordering; check what a stranger's
+  transaction between the victim's two transactions can change.
+- **Empty-pool edges.** Zero supply, zero liquidity, and first
+  deposit after a full exit are where share pricing divides by a
+  number the design assumed positive. Test the pool at zero, not
+  only at size.
+- **Fictional pattern.** A vault package holds `Balance<T>` in a
+  shared object and mints shares priced by balance over supply. The
+  interesting candidate is not the pricing formula alone; it is the
+  permissionless `donate` entry that joins coins into the vault
+  balance without minting shares, meeting a first depositor with one
+  unit. That intersection — protocol invariant meets bug class — is
+  where findings live.
+
+## Move Prover and formal verification
+
+Aptos Move Prover checks formal specifications against Move code.
+Specs live in `spec` blocks: `aborts_if` states when a function must
+abort, `ensures` states postconditions, and global invariants state
+properties every function must preserve. In audit work the prover
+cuts both ways: a spec the code violates is a candidate with a
+counterexample; a spec that proves is evidence about the stated
+property only, not about properties nobody wrote down. Check whether
+specs exist for the value-moving functions, whether `aborts_if`
+covers the authorization failures, and whether invariants mention
+the balances that matter. Run it with `aptos move prove` where the
+toolchain allows; a prover timeout or missing solver is a coverage
+gap, not a pass. Sui has no equivalent first-party prover in the
+standard toolchain as of this writing; verify current status before
+relying on that, and use scenario tests and invariant assertions
+instead.
+
+## Severity and demonstrated impact
+
+Program tables decide, but the usual shape: unauthorized mint, cap
+theft, fund drain, or permanent freeze is Critical territory;
+temporary freeze or bounded griefing is High or Medium; rounding
+without loss is Low or informational. Demonstrated impact in Move
+means `Coin`/`Balance` movement in the local proof: balances before
+and after for attacker, victim, and protocol objects, with the
+control case (wrong sender, wrong cap, phase gate closed) showing
+no movement. A claim without balance deltas is a mechanism, not
+impact.
+
+## Scaffolds
+
+Runnable starting points, each with a control case and a stated
+fidelity level:
+[Sui test scenario](../scaffolds/sui-test-scenario/README.md),
+[Aptos Move test](../scaffolds/aptos-move-test/README.md).
+Toolchain installation and version pinning:
+[toolchain-setup.md](toolchain-setup.md).
+
+## Further reading
+
+Checked live 2026-12-26.
+
+- [Sui security best practices](https://docs.sui.io/develop/security/best-practices) —
+  capabilities, upgrade governance, randomness composition rules.
+- [Aptos Move Prover overview](https://aptos.dev/build/smart-contracts/prover) —
+  specification and verification entry point.
