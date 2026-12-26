@@ -219,3 +219,15 @@ Checked live 2026-12-26.
 - [Zellic, The Vulnerabilities You'll Write With Anchor](https://www.zellic.io/blog/the-vulnerabilities-youll-write-with-anchor/) —
   seed collisions, remaining accounts, CPI confused deputy, account
   reloading.
+
+## Lane architecture for program audits
+
+Split lanes by invariant flow (deposit, withdraw, liquidate,
+settle) with one shared account/object context map built first:
+every account type, its owner program, PDA seeds, authority, and
+which instructions write it. Lanes that each rebuild this map
+privately miss cross-instruction account substitution, which is
+where the platform-specific bugs live. Keep one lane blind to the
+others' candidates, refute leads against deployed state before
+building LiteSVM or test-scenario proofs, and carry the economic
+loss calculation with the mechanism proof from the start.
