@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate the onchain-research skill repository.
+"""Validate the account-and-object skill repository.
 
 Checks, based on the Agent Skills specification (https://agentskills.io/):
 
