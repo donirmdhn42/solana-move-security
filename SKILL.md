@@ -1,10 +1,10 @@
 ---
-name: onchain-research
+name: account-and-object
 description: Platform-specific auditing depth for Solana/Anchor programs and Move packages (Sui and Aptos) — account-model and object-model bug classes, constraint checklists, deployed-versus-repository verification, and local testing ladders from formula simulation to cloned-state validators. Use when a target is a Solana program or a Move package. Companion to bounty-pipeline (operations) and exploit-researcher (per-target methodology); this skill adds the platform specifics neither of those covers.
 license: MIT
 ---
 
-# Onchain Research
+# Account and Object
 
 Platform depth for two ecosystems where generic smart-contract
 methodology is not enough, because the state model itself is
@@ -15,7 +15,7 @@ different. This skill is a companion, not a replacement:
 - **exploit-researcher** owns per-target methodology: Fase 0, recon,
   auditing discipline, proof of concept, independent validation,
   honest labeling, report writing.
-- **onchain-research** (this skill) supplies what those two deliberately
+- **account-and-object** (this skill) supplies what those two deliberately
   leave generic: how Solana accounts and Move objects actually break,
   and how to test each locally at a stated level of fidelity.
 
