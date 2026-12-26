@@ -1,0 +1,17 @@
+# Local operator state and private configuration
+operator/
+state/
+*.local.md
+.env
+
+# Toolchain and build output
+target/
+.anchor/
+build/
+node_modules/
+__pycache__/
+*.pyc
+
+# Local validator and test artifacts
+test-ledger/
+*.log
