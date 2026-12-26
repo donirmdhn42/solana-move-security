@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate the account-and-object skill repository.
+"""Validate the solana-move-security skill repository.
 
 Checks, based on the Agent Skills specification (https://agentskills.io/):
 
