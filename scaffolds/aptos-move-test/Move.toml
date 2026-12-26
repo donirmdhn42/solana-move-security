@@ -1,0 +1,13 @@
+[package]
+name = "harborlight"
+version = "0.1.0"
+# Fictional Harborlight package. Pin framework revs to whatever the
+# audited package uses; do not float to latest mid-audit.
+
+[dependencies]
+AptosFramework = { git = "https://github.com/aptos-labs/aptos-core.git", subdir = "aptos-move/framework/aptos-framework", rev = "mainnet" }
+AptosStdlib = { git = "https://github.com/aptos-labs/aptos-core.git", subdir = "aptos-move/framework/aptos-stdlib", rev = "mainnet" }
+MoveStdlib = { git = "https://github.com/aptos-labs/aptos-core.git", subdir = "aptos-move/framework/move-stdlib", rev = "mainnet" }
+
+[addresses]
+harborlight = "0xA11CE"
